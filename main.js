@@ -2,35 +2,35 @@
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const mapRange = (t, a, b, A, B) => A + ((clamp(t, a, b) - a) * (B - A)) / (b - a);
 
-/* 把字串穩定映射到 0..1（用於位置/旋轉的穩定亂數） */
+
 function hash01(str) {
-  let h = 2166136261 >>> 0;                 // FNV-1a
+  let h = 2166136261 >>> 0;                
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; // 擴散
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; 
   return (h >>> 0) / 4294967295;
 }
 
-/* ======================= 首螢：主圖固定，第二張隨捲動上來；先不顯示介紹 ======================= */
+/* ======================= up ======================= */
 (() => {
     const scrolly = document.getElementById("scrolly");
     const titleEl = document.getElementById("title");
     const heroEl  = document.getElementById("hero");
     const hero2El = document.getElementById("hero2");
-    const introEl = document.getElementById("intro"); // 先關著不用
+    const introEl = document.getElementById("intro"); 
   
     let activated = false;
   
-    // 可調參數（只要改這些值就能微調節奏）
-    const s1           = 0.30;  // 標題退場的進度點（0~1）
-    const titleStartVh = 15;    // 標題初始 top
-    const titleEndVh   = -22;   // 標題離場 top
+    
+    const s1           = 0.30;  
+    const titleStartVh = 15;    
+    const titleEndVh   = -22;   
   
-    const heroTopVh    = 18;    // 主圖固定在此（不再隨捲動）
-    const hero2StartVh = 100;   // 第二張一開始在視窗外
-    const hero2EndVh   = 45;    // 第二張上來後停在哪（數字越小越靠上）
+    const heroTopVh    = 18;    
+    const hero2StartVh = 100;   
+    const hero2EndVh   = 45;   
   
     function onScroll(){
       const vh   = innerHeight;
@@ -38,7 +38,7 @@ function hash01(str) {
       const total = scrolly.offsetHeight - vh;
       const p = clamp((vh - rect.top - vh) / total, 0, 1); // 0..1
   
-      // 1) 標題：0→s1 內往上消失
+      
       if (p < s1){
         const y = mapRange(p, 0, s1, titleStartVh, titleEndVh);
         titleEl.style.top = `${y}vh`;
@@ -48,19 +48,19 @@ function hash01(str) {
         titleEl.style.opacity = "0";
       }
   
-      // 2) 主圖：固定在原位（不隨捲動）
+      
       heroEl.style.top = `${heroTopVh}vh`;
       heroEl.style.opacity = "1";
   
-      // 3) 第二張圖：隨捲動由下往上（從 120vh 漸進到 60vh）
-      const riseStart = s1;      // 從標題退場後開始上升（你要更早上來可把這個設更小）
-      const riseEnd   = 0.95;    // 幾乎到首螢末端才到定位
+      
+      const riseStart = s1;      
+      const riseEnd   = 0.95;    
       const t = clamp((p - riseStart) / (riseEnd - riseStart), 0, 1);
       const y2 = hero2StartVh + (hero2EndVh - hero2StartVh) * t;
       hero2El.style.top = `${y2}vh`;
       hero2El.style.opacity = "1";
   
-      // 4) 首螢完成 → 啟動拼貼
+      
       if (p >= 1 && !activated){
         activated = true;
         document.body.classList.add("collage-ready");
@@ -73,7 +73,7 @@ function hash01(str) {
     onScroll();
   })();
 
-/* ======================= 拼貼：排版（穩定、左右分散、不重疊）+ 視差 + 顯示 ======================= */
+/* ======================= collage ======================= */
 (() => {
   const canvas   = document.getElementById("collageCanvas");
   const photos   = Array.from(canvas.querySelectorAll(".photo"));
@@ -85,63 +85,63 @@ function hash01(str) {
     const vpW = viewport.clientWidth;
     const vpH = viewport.clientHeight;
 
-    // 滑鼠可帶來的最大位移（確保位置都在可探索範圍內）
+    
     const maxShiftX = Math.max(0, (w - vpW) / 2);
     const maxShiftY = Math.max(0, (h - vpH) / 2);
 
-    // 參數（只影響排布，不動其他互動）
+   
     const N = photos.length;
-    const cols = 4;                        // 固定 4 欄（和你原本一致）
-    const rows = Math.ceil(N / cols);      // 依數量自動算列數，避免擠在固定 3 列
+    const cols = 4;                        
+    const rows = Math.ceil(N / cols);      
     const cellW = w / cols, cellH = h / rows;
 
-    const MIN_GAP      = 28;   // 圖與圖之間的最小距離（調大更不靠近）
-    const ITER         = 12;   // 擠開迭代次數（看到重疊就加大）
-    const EDGE_SPREAD  = 0.26; // 左右分散程度（0~0.4 建議）
-    const BASE_JITTER  = 0.28; // 每格內的隨機抖動強度（穩定）
+    const MIN_GAP      = 28;   
+    const ITER         = 12;   
+    const EDGE_SPREAD  = 0.26; 
+    const BASE_JITTER  = 0.28; 
 
-    // 建立節點資料
+    
     const nodes = photos.map((el, i) => {
       const wEl = el.clientWidth  || parseFloat(getComputedStyle(el).width)  || 200;
       const hEl = el.clientHeight || parseFloat(getComputedStyle(el).height) || 200;
       const halfW = wEl / 2, halfH = hEl / 2;
 
-      // 安全框（中心必須在這裡，才能確保能被滑鼠完整帶入視窗）
+      
       const minX = maxShiftX + halfW;
       const maxX = w - (maxShiftX + halfW);
       const minY = maxShiftY + halfH;
       const maxY = h - (maxShiftY + halfH);
 
-      // 每張圖的穩定種子：優先用 img src，否則用 index
+      
       const key = el.querySelector('img')?.getAttribute('src') || String(i);
-      const s1 = hash01(key + ':x'); // 0..1
-      const s2 = hash01(key + ':y'); // 0..1
+      const s1 = hash01(key + ':x'); 
+      const s2 = hash01(key + ':y'); 
 
-      // 所在格位（不 wrap 到 3 列）
+      
       const c = i % cols;
       const r = Math.floor(i / cols);
 
-      // 基礎位置：格中心 + 穩定抖動
+      
       let x = (c + 0.5) * cellW + (s1 - 0.5) * cellW * BASE_JITTER;
       let y = (r + 0.5) * cellH + (s2 - 0.5) * cellH * BASE_JITTER;
 
-      // 左右分散：外側欄更靠左右，但仍會夾回安全框
-      const colCenter = (cols - 1) / 2;                 // 1.5（當 cols=4）
-      const bias = (c - colCenter) / (colCenter || 1);  // -1..1
+     
+      const colCenter = (cols - 1) / 2;                 
+      const bias = (c - colCenter) / (colCenter || 1);  
       const safeW = Math.max(0, maxX - minX);
       x += bias * safeW * EDGE_SPREAD * 0.5;
 
-      // 夾回安全框
+      
       x = clamp(x, minX, maxX);
       y = clamp(y, minY, maxY);
 
-      // 防重疊半徑
+     
       const rad = Math.max(halfW, halfH) + MIN_GAP;
 
       return { el, x, y, minX, maxX, minY, maxY, rad, seed: key };
     });
 
-    // 輕量擠開：兩兩檢查，重疊就各退一半；每步都夾回安全框
+    
     for (let k = 0; k < ITER; k++) {
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
@@ -162,9 +162,9 @@ function hash01(str) {
       }
     }
 
-    // 寫回 DOM（旋轉也用穩定 seed）
+   
     nodes.forEach((n) => {
-      const rot = (hash01(n.seed + ':rot') - 0.5) * 6; // -3°..3°
+      const rot = (hash01(n.seed + ':rot') - 0.5) * 6; 
       n.el.style.left = `${n.x}px`;
       n.el.style.top  = `${n.y}px`;
       n.el.style.setProperty("--rot", `${rot}deg`);
@@ -193,7 +193,7 @@ function hash01(str) {
     new ResizeObserver(()=>{max=maxShift()}).observe(canvas);
   }
 
-  // 只有在「首螢完成」事件後，才開始逐一顯示
+  
   function startReveal(){
     const io = new IntersectionObserver((ents)=>{
       ents.forEach(e=>{
@@ -209,7 +209,7 @@ function hash01(str) {
     photos.forEach(p=>io.observe(p));
   }
 
-  // 初始化：先排一次；等圖片解碼完再「定稿」一次，避免尺寸 0 造成位移差
+  
   const ro = new ResizeObserver(layout); ro.observe(canvas); ro.observe(viewport);
   layout();
   (async () => {
@@ -223,11 +223,11 @@ function hash01(str) {
 
   enableParallax();
 
-  // 首螢結束 → 啟動 reveal
+  
   document.addEventListener("collage:activate", startReveal);
 })();
 
-/* ======================= Pixelate：隨機跳等級版（可關/可調） ======================= */
+/* ======================= Pixelate ======================= */
 function enablePixelationRandom(selector = '.photo img', opt = {}) {
   const {
     levels = [0.06, 0.08, 0.12, 0.18, 0.26, 0.38, 0.55, 0.8, 1], // 由粗到清晰
@@ -333,7 +333,7 @@ function enablePixelationRandom(selector = '.photo img', opt = {}) {
   });
 }
 
-/* 啟用像素跳動（不需要就註解掉這行） */
+
 enablePixelationRandom('.photo img', {
   levels: [0.05, 0.08, 0.12, 0.18, 0.26, 0.38, 0.55, 0.8, 1],
   dwellMinMs: 900,
@@ -342,9 +342,9 @@ enablePixelationRandom('.photo img', {
   root: document.querySelector('.collage-viewport')
 });
 
-/* ============= 全頁淡出後再跳轉（不影響既有功能） ============= */
+/* ============= fade ============= */
 (() => {
-    const DURATION = 380; // 與 CSS .38s 對齊
+    const DURATION = 380; 
     const links = Array.from(document.querySelectorAll('#collageCanvas .link'));
   
     function isNormalLeftClick(e, el){
@@ -358,9 +358,9 @@ enablePixelationRandom('.photo img', {
   
     links.forEach(a => {
       a.addEventListener('click', function(e){
-        if (!isNormalLeftClick(e, this)) return;   // 新分頁/特殊點擊照常
+        if (!isNormalLeftClick(e, this)) return;   
         e.preventDefault();
-        document.body.classList.add('is-fading');  // 啟動淡出
+        document.body.classList.add('is-fading');  
         setTimeout(() => { window.location.href = this.href; }, DURATION);
       });
     });
