@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ITEM B｜SELF AS SYSTEM</title>
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body class="product-body">
+    <main class="product" role="main">
+      <a class="back" href="../index.html" aria-label="回到拼貼">← Back</a>
+
+      <section class="product-grid" aria-label="商品資訊">
+        <!-- 左：商品圖片 -->
+        <div class="product-media">
+          <img
+            src="../images/bc2d3e7c-486a-4bc8-b412-cdfb51063123.png"
+            alt="ITEM B"
+            loading="eager"
+          />
+        </div>
+
+        <!-- 右：商品文字資訊 -->
+        <div class="product-info">
+          <h1 class="product-title">ZOJIRUSHI Pressure Induction Heating Rice Cooker NW-SA10-WH</h1>
+
+          <p class="product-site">
+            <a href="https://wafuu.com/zh-hant-us/products/zojirushi-5-5-cup-ih-type-kuro-maru-thick-kettle-white-stan-nw-sa10-wa?variant=43197449568419&utm_source=google&utm_medium=organic&utm_campaign=English&utm_content=Zojirushi+5.5-cup+induction+rice+cooker+white+STAN.+NW-SA10-WH+100V&utm_source=google&utm_medium=cpc&utm_campaign=&gad_source=1&gad_campaignid=22840129802&gbraid=0AAAAAo9qHZiruGz3h0t9sJLL0p9Js3qT2&gclid=Cj0KCQjw58PGBhCkARIsADbDilzlWB9SCs1jV9-m-Gnjk_5tECOmJ61dtF86cnGCXgRyI3-1jXxzKYsaAqbkEALw_wcB" target="_blank" rel="noopener">
+              WAFFU
+
+            </a>
+          </p>
+
+          <p class="product-price">$206.00</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 全頁淡出層（style.css 已含樣式） -->
+    <div id="page-fader" aria-hidden="true"></div>
+
+    <script>
+      // ===== 頁面進場淡入（配合 style.css 裡的 :root.page-enter 規則） =====
+      document.documentElement.classList.add('page-enter');
+      window.addEventListener('load', () => {
+        requestAnimationFrame(() => {
+          document.documentElement.classList.add('loaded');
+        });
+      });
+
+      // ===== 站內連結淡出後再跳轉（外部/新分頁不攔） =====
+      (function () {
+        const DURATION = 380; // 與 CSS .38s 對齊
+        const sameOrigin = (url) => {
+          try { return new URL(url, location.href).origin === location.origin; }
+          catch { return false; }
+        };
+
+        function shouldIntercept(e, a) {
+          return !(
+            e.defaultPrevented ||
+            e.button !== 0 ||
+            e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
+            (a.target && a.target !== '_self') ||
+            !sameOrigin(a.href)
+          );
+        }
+
+        // 1) 攔「回到拼貼」與頁內其他站內連結
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest('a[href]');
+          if (!a) return;
+          if (!shouldIntercept(e, a)) return;
+
+          e.preventDefault();
+          document.body.classList.add('is-fading');
+          setTimeout(() => { window.location.href = a.href; }, DURATION);
+        });
+
+        // 2) 若使用者按瀏覽器返回，也做淡出（可選）
+        window.addEventListener('pageshow', (ev) => {
+          // back/forward 快取進來時，移除殘留狀態
+          if (ev.persisted) document.body.classList.remove('is-fading');
+        });
+      })();
+    </script>
+  </body>
+</html>
